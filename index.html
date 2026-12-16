@@ -20,7 +20,7 @@ header{background:#fffdf9;border-bottom:1px solid var(--line);position:sticky;to
 <body>
 <header>
   <div class="wrap nav">
-    <a class="brand" href="#" id="homeLink"><span class="brandmark" id="brandMark">গ</span><span>গল্পঘর</span></a>
+    <a class="brand" href="#" id="homeLink"><span class="brandmark" id="brandMark"><img src="./logo.png" alt="গল্পঘর লোগো" onerror="this.replaceWith(document.createTextNode('গ'))"></span><span>গল্পঘর</span></a>
     <nav class="navlinks">
       <button id="exploreBtn">গল্প খুঁজুন</button>
       <button id="writeBtn">লিখুন</button>
@@ -45,6 +45,7 @@ header{background:#fffdf9;border-bottom:1px solid var(--line);position:sticky;to
 <script>
 /* ====== APP VERSION & SERVICE WORKER REGISTRATION ====== */
 window.APP_VERSION = "1.1.0";
+window.DEFAULT_LOGO_PATH = "./logo.png";
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   window.addEventListener("load", () => {
@@ -70,7 +71,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     var app = document.getElementById("app");
     if (!app) return;
     var safe = String(message || "Unknown startup error").replace(/[&<>"]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});
-    app.innerHTML = '<section class="panel" style="margin-top:28px"><h2>অ্যাপ চালু করা যাচ্ছে না</h2><p>Firebase-এর JavaScript ফাইল লোড হয়নি অথবা Firebase সেটআপে সমস্যা হয়েছে।</p><p class="small muted" style="word-break:break-word">' + safe + '</p><h3>সমাধান</h3><ol><li>HTML ফাইলটি File Manager থেকে সরাসরি খুলবেন না।</li><li>GitHub Pages বা Firebase Hosting-এ Deploy করুন।</li><li>Firebase Console-এর Authentication -> Authorized Domains-এ আপনার GitHub ডোমেইন যুক্ত করুন।</li></ol></section>';
+    app.innerHTML = '<section class="panel" style="margin-top:28px"><h2>অ্যাপ চালু করা যাচ্ছে না</h2><p>Firebase-এর JavaScript ফাইল লোড হয়নি অথবা সেটআপে সমস্যা হয়েছে।</p><p class="small muted" style="word-break:break-word">' + safe + '</p><h3>সমাধান</h3><ol><li>HTML ফাইলটি File Manager থেকে সরাসরি খুলবেন না।</li><li>GitHub Pages-এ Deploy করুন, অথবা VS Code Live Server ব্যবহার করুন।</li><li>ইন্টারনেট সংযোগ এবং Firebase Authentication ও Firestore সেটআপ পরীক্ষা করুন।</li></ol></section>';
   }
   window.addEventListener("error", function(e){ if(e && (e.filename || e.message)) showStartupError(e.message || "JavaScript resource failed to load."); });
   window.addEventListener("unhandledrejection", function(e){ var r=e&&e.reason; showStartupError(r&&(r.message||String(r))||"Firebase initialization failed."); });
@@ -83,7 +84,6 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/fireba
 import { getAnalytics, isSupported } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-analytics.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, collection, getDocs, query, where, orderBy, serverTimestamp, increment, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
-import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-storage.js";
 
 const firebaseConfig = {
  apiKey:"AIzaSyBeqc-VgR3rdzlUXdpIfvCLP1Z6s-5sZF0",
@@ -96,7 +96,7 @@ const firebaseConfig = {
 };
 
 const appFirebase=initializeApp(firebaseConfig);
-const auth=getAuth(appFirebase), db=getFirestore(appFirebase), storage=getStorage(appFirebase);
+const auth=getAuth(appFirebase), db=getFirestore(appFirebase);
 isSupported().then(ok=>{if(ok)getAnalytics(appFirebase)}).catch(()=>{});
 
 const $=id=>document.getElementById(id);
@@ -108,7 +108,7 @@ let appSettingsCache = {};
 
 const categories=["সব","ছোটগল্প","উপন্যাস","কবিতা","প্রেম","Mystery","Thriller","অন্যান্য"];
 const fail=e=>{console.error(e);alert(friendlyError(e))};
-function friendlyError(e){const c=e?.code||"";return ({ "auth/email-already-in-use":"এই ইমেইলে অ্যাকাউন্ট আছে।","auth/invalid-email":"সঠিক ইমেইল লিখুন।","auth/weak-password":"পাসওয়ার্ড অন্তত ৬ অক্ষরের দিন।","auth/invalid-credential":"ইমেইল অথবা পাসওয়ার্ড সঠিক নয়।","auth/unauthorized-domain":"Firebase Console -> Authentication -> Authorized Domains-এ আপনার GitHub ডোমেইন যোগ করুন।","permission-denied":"এই কাজের অনুমতি নেই। Firebase Rules ও Admin role পরীক্ষা করুন।","storage/unauthorized":"ফাইল আপলোডের অনুমতি নেই।"}[c]||e?.message||"কাজটি সম্পন্ন হয়নি। আবার চেষ্টা করুন।")}
+function friendlyError(e){const c=e?.code||"";return ({ "auth/email-already-in-use":"এই ইমেইলে অ্যাকাউন্ট আছে।","auth/invalid-email":"সঠিক ইমেইল লিখুন।","auth/weak-password":"পাসওয়ার্ড অন্তত ৬ অক্ষরের দিন।","auth/invalid-credential":"ইমেইল অথবা পাসওয়ার্ড সঠিক নয়।","auth/unauthorized-domain":"আপনার GitHub ডোমেইনটি Authorized Domains-এ যুক্ত করুন।","permission-denied":"এই কাজের অনুমতি নেই।"}[c]||e?.message||"কাজটি সম্পন্ন হয়নি। আবার চেষ্টা করুন।")}
 function setBusy(el,busy){if(el){el.disabled=busy;el.dataset.oldText??=el.textContent;if(busy)el.textContent="অপেক্ষা করুন…";else el.textContent=el.dataset.oldText}}
 
 /* ====== PWA INSTALL PROMPT HANDLING ====== */
@@ -123,7 +123,6 @@ window.addEventListener("appinstalled", () => {
   $("installAppBtn")?.classList.add("hidden");
 });
 
-// Show Install button on iOS Safari as well (if not already standalone)
 const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
 if (!isStandalone && /iphone|ipad|ipod/i.test(navigator.userAgent)) {
   $("installAppBtn")?.classList.remove("hidden");
@@ -241,14 +240,19 @@ function checkVersionAndNotices(settingsData) {
 async function loadProfile(user){const snap=await getDoc(doc(db,"users",user.uid));if(snap.exists())return {uid:user.uid,...snap.data()};if(signupProfile&&signupProfile.uid===user.uid)return signupProfile;const fallback={uid:user.uid,name:user.displayName||"Reader",email:user.email,role:"reader",verified:false};await setDoc(doc(db,"users",user.uid),{...fallback,createdAt:serverTimestamp()},{merge:true});return fallback}
 async function refreshStories(){const q=query(collection(db,"stories"),where("status","==","published"));const snap=await getDocs(q);stories=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));}
 async function loadBookmarks(){bookmarks.clear();if(!currentUser)return;const snap=await getDocs(collection(db,"users",currentUser.uid,"bookmarks"));snap.forEach(d=>bookmarks.add(d.id))}
-function setLogo(url){$("brandMark").innerHTML=url?`<img src="${esc(url)}" alt="গল্পঘর লোগো">`:"গ"}
+
+function setLogo(url){
+  const targetUrl = (url || "").trim() || window.DEFAULT_LOGO_PATH;
+  $("brandMark").innerHTML = `<img src="${esc(targetUrl)}" alt="গল্পঘর লোগো" onerror="this.replaceWith(document.createTextNode('গ'))">`;
+}
 
 async function loadSettings(){
+  setLogo(window.DEFAULT_LOGO_PATH);
   try {
     const s = await getDoc(doc(db,"settings","app"));
     if (s.exists()) {
       appSettingsCache = s.data();
-      setLogo(appSettingsCache.logoUrl || "");
+      setLogo(appSettingsCache.logoUrl || window.DEFAULT_LOGO_PATH);
       checkVersionAndNotices(appSettingsCache);
     } else {
       checkVersionAndNotices({});
@@ -336,8 +340,8 @@ async function renderLibrary(){if(!await requireLogin())return;try{const mine=aw
 
 function openAdminLogin(){
   if(currentUser && profile?.role==="admin"){renderAdmin();return;}
-  if(currentUser && profile?.role!=="admin"){alert("এই অ্যাকাউন্টে Admin Permission নেই। Admin অ্যাকাউন্ট দিয়ে লগইন করুন।");return;}
-  $("modalRoot").innerHTML=`<div class="overlay" id="adminAuthOverlay"><div class="modal"><button class="close" id="closeAdminAuth">×</button><div class="eyebrow">SECURE ACCESS</div><h2>গল্পঘর Admin Login</h2><p class="small muted">শুধুমাত্র অনুমোদিত Admin অ্যাকাউন্ট ব্যবহার করুন।</p><label>Admin Email</label><input id="adminEmail" class="field" type="email" autocomplete="username" placeholder="আপনার Admin Email"><label>Password</label><input id="adminPass" class="field" type="password" autocomplete="current-password" placeholder="আপনার Password"><button class="primary" id="adminSubmit" style="width:100%;margin-top:16px">Admin Panel-এ Login</button><p class="small muted" style="margin-top:14px">Admin access না থাকলে Firebase Console-এ আপনার users Document-এর role = admin করতে হবে।</p></div></div>`;
+  if(currentUser && profile?.role!=="admin"){alert("এই অ্যাকাউন্টে Admin অনুমতি নেই। Admin অ্যাকাউন্ট দিয়ে লগইন করুন।");return;}
+  $("modalRoot").innerHTML=`<div class="overlay" id="adminAuthOverlay"><div class="modal"><button class="close" id="closeAdminAuth">×</button><div class="eyebrow">SECURE ACCESS</div><h2>গল্পঘর Admin Login</h2><p class="small muted">শুধুমাত্র অনুমোদিত Admin অ্যাকাউন্ট ব্যবহার করুন।</p><label>Admin Email</label><input id="adminEmail" class="field" type="email" autocomplete="username" placeholder="আপনার Admin Email"><label>Password</label><input id="adminPass" class="field" type="password" autocomplete="current-password" placeholder="আপনার Password"><button class="primary" id="adminSubmit" style="width:100%;margin-top:16px">Admin Panel-এ Login</button></div></div>`;
   $("closeAdminAuth").onclick=closeModal;
   $("adminAuthOverlay").onclick=e=>{if(e.target.id==="adminAuthOverlay")closeModal()};
   $("adminSubmit").onclick=submitAdminLogin;
@@ -353,7 +357,7 @@ async function submitAdminLogin(){
     if(!snap.exists()||snap.data().role!=="admin"){
       await signOut(auth);
       currentUser=null;profile=null;
-      throw new Error("এই অ্যাকাউন্টটি Admin নয়। Firebase users Document-এ role = admin সেট করা থাকতে হবে।");
+      throw new Error("এই অ্যাকাউন্টটি Admin নয়।");
     }
     currentUser=credential.user;profile={uid:credential.user.uid,...snap.data()};
     $("accountBtn").textContent=(profile.name||"Admin").split(" ")[0];
@@ -361,7 +365,7 @@ async function submitAdminLogin(){
   }catch(e){fail(e)}finally{setBusy(btn,false)}
 }
 
-function openAuth(mode="login"){$("modalRoot").innerHTML=`<div class="overlay" id="authOverlay"><div class="modal"><button class="close" id="closeAuth">×</button><h2>গল্পঘরে স্বাগতম</h2><div class="tabs"><button id="loginTab" class="${mode==="login"?"active":""}">লগইন</button><button id="signupTab" class="${mode==="signup"?"active":""}">রেজিস্ট্রেশন</button></div><div id="authFields"></div><p class="small muted">Admin অ্যাকাউন্ট Firebase Console থেকে নিরাপদে নির্ধারণ করতে হবে।</p></div></div>`;$("closeAuth").onclick=closeModal;$("authOverlay").onclick=e=>{if(e.target.id==="authOverlay")closeModal()};$("loginTab").onclick=()=>authMode("login");$("signupTab").onclick=()=>authMode("signup");authMode(mode)}
+function openAuth(mode="login"){$("modalRoot").innerHTML=`<div class="overlay" id="authOverlay"><div class="modal"><button class="close" id="closeAuth">×</button><h2>গল্পঘরে স্বাগতম</h2><div class="tabs"><button id="loginTab" class="${mode==="login"?"active":""}">লগইন</button><button id="signupTab" class="${mode==="signup"?"active":""}">রেজিস্ট্রেশন</button></div><div id="authFields"></div></div></div>`;$("closeAuth").onclick=closeModal;$("authOverlay").onclick=e=>{if(e.target.id==="authOverlay")closeModal()};$("loginTab").onclick=()=>authMode("login");$("signupTab").onclick=()=>authMode("signup");authMode(mode)}
 function authMode(mode){$("loginTab").classList.toggle("active",mode==="login");$("signupTab").classList.toggle("active",mode==="signup");$("authFields").innerHTML=`${mode==="signup"?'<label>নাম</label><input id="authName" class="field" placeholder="আপনার নাম">':''}<label>ইমেইল</label><input id="authEmail" class="field" type="email" autocomplete="email"><label>পাসওয়ার্ড</label><input id="authPass" class="field" type="password" minlength="6" autocomplete="${mode==="login"?"current-password":"new-password"}">${mode==="signup"?'<label>অ্যাকাউন্টের ধরন</label><select id="authRole" class="field"><option value="reader">পাঠক</option><option value="author">লেখক</option></select>':''}<button class="primary" id="authSubmit" style="width:100%;margin-top:16px">${mode==="login"?"লগইন":"অ্যাকাউন্ট তৈরি করুন"}</button>`;$("authSubmit").onclick=()=>submitAuth(mode)}
 async function submitAuth(mode){const btn=$("authSubmit");setBusy(btn,true);try{const email=$("authEmail").value.trim(),password=$("authPass").value;if(mode==="login"){await signInWithEmailAndPassword(auth,email,password)}else{const name=$("authName").value.trim(),role=$("authRole").value;if(!name)throw new Error("আপনার নাম লিখুন।");const cred=await createUserWithEmailAndPassword(auth,email,password);signupProfile={uid:cred.user.uid,name,email,role,verified:false};await updateProfile(cred.user,{displayName:name});await setDoc(doc(db,"users",cred.user.uid),{...signupProfile,createdAt:serverTimestamp()});profile=signupProfile;signupProfile=null}closeModal()}catch(e){fail(e)}finally{setBusy(btn,false)}}
 function closeModal(){$("modalRoot").innerHTML=""}
@@ -553,7 +557,7 @@ function adminTab(tab, records, people) {
       <hr style="margin:26px 0;border:0;border-top:1px solid var(--line)">
 
       <h3>App ভার্সন ও Update Popup নিয়ন্ত্রণ</h3>
-      <p class="small muted">বর্তমান কোডের ভার্সন: <strong>v${esc(window.APP_VERSION)}</strong>। GitHub-এ নতুন ভার্সন আপলোড করার পর নিচে নতুন ভার্সন নম্বর সেভ করলে পুরোনো ইউজারদের অ্যাপে আপডেট পপআপ দেখাবে।</p>
+      <p class="small muted">বর্তমান কোডের ভার্সন: <strong>v${esc(window.APP_VERSION)}</strong>। নতুন ভার্সন প্রকাশের পর নিচে নতুন ভার্সন নম্বর সেভ করলে ইউজারদের অ্যাপে আপডেট পপআপ দেখাবে।</p>
       <div class="formgrid">
         <div>
           <label>সর্বশেষ অ্যাপ ভার্সন (Latest Version)</label>
@@ -611,8 +615,15 @@ function adminTab(tab, records, people) {
   }
 
   if (tab === "settings") {
-    el.innerHTML = `<h3>App Logo</h3><p class="small muted">Logo Firebase Storage-এ আপলোড হবে এবং Firestore settings-এ URL থাকবে।</p><label>লোগো নির্বাচন</label><input type="file" id="logoFile" class="field" accept="image/png,image/jpeg,image/webp"><button class="primary" id="uploadLogo" style="margin-top:12px">লোগো আপলোড করুন</button>`;
-    $("uploadLogo").onclick = uploadLogo;
+    const currentLogo = (appSettingsCache?.logoUrl || "").trim() || window.DEFAULT_LOGO_PATH;
+    el.innerHTML = `
+      <h3>App Logo (GitHub থেকে লোড)</h3>
+      <p class="small muted">আপনার GitHub রিপোজিটরিতে <strong>logo.png</strong> ফাইলটি রাখুন। চাইলে নিচে কাস্টম ফাইল পাথ বা ইমেজ URL লিখে সেভ করতে পারেন।</p>
+      <label>লোগো পাথ বা ইমেজ URL</label>
+      <input id="logoPathInput" class="field" placeholder="./logo.png" value="${esc(currentLogo)}">
+      <button class="primary" id="saveLogoPathBtn" style="margin-top:12px">লোগো সেভ করুন</button>
+    `;
+    $("saveLogoPathBtn").onclick = saveGithubLogo;
   }
 }
 
@@ -632,7 +643,21 @@ async function verifyWriter(uid, verified) {
   }
 }
 
-async function uploadLogo(){const file=$("logoFile").files[0];if(!file)return alert("একটি লোগো ফাইল নির্বাচন করুন।");if(file.size>2*1024*1024)return alert("লোগো সর্বোচ্চ 2MB হতে পারবে।");try{const r=ref(storage,"app/logo-"+Date.now());await uploadBytes(r,file,{contentType:file.type});const url=await getDownloadURL(r);await setDoc(doc(db,"settings","app"),{logoUrl:url,updatedAt:serverTimestamp(),updatedBy:currentUser.uid},{merge:true});setLogo(url);alert("অ্যাপের লোগো আপডেট হয়েছে।")}catch(e){fail(e)}}
+async function saveGithubLogo() {
+  const logoPath = $("logoPathInput").value.trim() || window.DEFAULT_LOGO_PATH;
+  try {
+    await setDoc(doc(db, "settings", "app"), {
+      logoUrl: logoPath,
+      updatedAt: serverTimestamp(),
+      updatedBy: currentUser.uid
+    }, { merge: true });
+    appSettingsCache = { ...appSettingsCache, logoUrl: logoPath };
+    setLogo(logoPath);
+    alert("অ্যাপের লোগো আপডেট হয়েছে।");
+  } catch (e) {
+    fail(e);
+  }
+}
 
 $("homeLink").onclick=e=>{e.preventDefault();goHome()};
 $("exploreBtn").onclick=goHome;
@@ -646,4 +671,4 @@ $("appVerLabel").textContent="v"+window.APP_VERSION;
 onAuthStateChanged(auth,async u=>{currentUser=u;try{profile=u?await loadProfile(u):null;$("accountBtn").textContent=u?(profile.name.split(" ")[0]||"Account"):"লগইন";await loadSettings();await renderHome()}catch(e){fail(e)}});
 </script>
 </body>
-</html>
+  </html>
