@@ -5,10 +5,10 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait-primary",
   "background_color": "#f8f6ef",
   "theme_color": "#164b3b",
-  "prefer_related_applications": false,
+  "orientation": "portrait-primary",
+  "lang": "bn",
   "icons": [
     {
       "src": "./logo.jpg",
@@ -20,7 +20,7 @@
       "src": "./logo.jpg",
       "sizes": "512x512",
       "type": "image/jpeg",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ]
 }
