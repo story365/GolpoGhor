@@ -25,7 +25,7 @@ header{background:#fffdf9;border-bottom:1px solid var(--line);position:sticky;to
       <button id="exploreBtn">গল্প খুঁজুন</button>
       <button id="writeBtn">লিখুন</button>
       <button id="libraryBtn">লাইব্রেরি</button>
-      <button id="installAppBtn" class="goldbtn hidden">📲 অ্যাপ ইনস্টল</button>
+      <button id="installAppBtn" class="goldbtn">📲 অ্যাপ ইনস্টল</button>
       <button id="adminLoginBtn" class="soft">Admin Login</button>
       <button class="primary" id="accountBtn">লগইন</button>
     </nav>
@@ -112,10 +112,22 @@ function friendlyError(e){const c=e?.code||"";return ({ "auth/email-already-in-u
 function setBusy(el,busy){if(el){el.disabled=busy;el.dataset.oldText??=el.textContent;if(busy)el.textContent="অপেক্ষা করুন…";else el.textContent=el.dataset.oldText}}
 
 /* ====== PWA INSTALL PROMPT HANDLING ====== */
+const isStandalone =
+  window.matchMedia("(display-mode: standalone)").matches ||
+  window.navigator.standalone === true;
+
+if (isStandalone) {
+  $("installAppBtn")?.classList.add("hidden");
+} else {
+  $("installAppBtn")?.classList.remove("hidden");
+}
+
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
   deferredInstallPrompt = e;
-  $("installAppBtn")?.classList.remove("hidden");
+  if (!isStandalone) {
+    $("installAppBtn")?.classList.remove("hidden");
+  }
 });
 
 window.addEventListener("appinstalled", () => {
@@ -123,18 +135,13 @@ window.addEventListener("appinstalled", () => {
   $("installAppBtn")?.classList.add("hidden");
 });
 
-const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
-if (!isStandalone && /iphone|ipad|ipod/i.test(navigator.userAgent)) {
-  $("installAppBtn")?.classList.remove("hidden");
-}
-
 $("installAppBtn").onclick = async () => {
   if (deferredInstallPrompt) {
     deferredInstallPrompt.prompt();
     const { outcome } = await deferredInstallPrompt.userChoice;
     if (outcome === "accepted") {
       deferredInstallPrompt = null;
-      $("installAppBtn").classList.add("hidden");
+      $("installAppBtn")?.classList.add("hidden");
     }
   } else {
     showPopupModal({
