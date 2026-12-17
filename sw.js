@@ -9,24 +9,22 @@ const STATIC_ASSETS = [
 // Install: স্ট্যাটিক অ্যাসেট ক্যাশ করুন
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(STATIC_ASSETS).catch((err) => {
-        console.warn("Some static assets failed to cache:", err);
-      });
-    })
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS))
   );
 });
 
 // Activate: পুরোনো ক্যাশ মুছে ফেলুন এবং ক্লায়েন্ট নিয়ন্ত্রণ নিন
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((key) => key !== CACHE_NAME)
-          .map((key) => caches.delete(key))
+    caches.keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key !== CACHE_NAME)
+            .map((key) => caches.delete(key))
+        )
       )
-    ).then(() => self.clients.claim())
+      .then(() => self.clients.claim())
   );
 });
 
@@ -37,14 +35,12 @@ self.addEventListener("message", (event) => {
   }
 });
 
-// Fetch: শুধু GET রিকোয়েস্ট হ্যান্ডেল করুন; Firebase/API কল নেটওয়ার্কে যেতে দিন
+// Fetch: শুধু GET রিকোয়েস্ট হ্যান্ডেল করুন; ক্রস-অরিজিন কল নেটওয়ার্কে যেতে দিন
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
-
-  // ক্রস-অরিজিন বা Firebase রিকোয়েস্ট সরাসরি নেটওয়ার্কে পাঠান
   if (url.origin !== self.location.origin) return;
 
   // HTML নেভিগেশনের জন্য Network-First, অফলাইনে ক্যাশ fallback
@@ -52,8 +48,10 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
           return response;
         })
         .catch(() => caches.match("./index.html"))
@@ -61,10 +59,10 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // স্ট্যাটিক ফাইলের জন্য Stale-While-Revalidate
+  // স্ট্যাটিক ফাইলের জন্য Cache-First with Network Fallback & Cache Update
   event.respondWith(
     caches.match(request).then((cached) => {
-      const networkFetch = fetch(request)
+      const networkPromise = fetch(request)
         .then((response) => {
           if (response && response.ok) {
             const copy = response.clone();
@@ -72,9 +70,9 @@ self.addEventListener("fetch", (event) => {
           }
           return response;
         })
-        .catch(() => cached);
+        .catch(() => null);
 
-      return cached || networkFetch;
+      return cached || networkPromise;
     })
   );
 });
