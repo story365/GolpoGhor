@@ -1,4 +1,4 @@
-const CACHE_NAME = "golpoghor-cache-v1";
+const CACHE_NAME = "golpoghor-v0.0.1";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -6,60 +6,68 @@ const STATIC_ASSETS = [
   "./logo.png"
 ];
 
-self.addEventListener("install", (event) => {
+self.addEventListener("install", function(event) {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS))
+    caches.open(CACHE_NAME).then(function(cache) {
+      return cache.addAll(STATIC_ASSETS);
+    })
   );
   self.skipWaiting();
 });
 
-self.addEventListener("activate", (event) => {
+self.addEventListener("activate", function(event) {
   event.waitUntil(
     caches.keys()
-      .then((keys) =>
-        Promise.all(
+      .then(function(keys) {
+        return Promise.all(
           keys
-            .filter((key) => key !== CACHE_NAME)
-            .map((key) => caches.delete(key))
-        )
-      )
-      .then(() => self.clients.claim())
+            .filter(function(key) { return key !== CACHE_NAME; })
+            .map(function(key) { return caches.delete(key); })
+        );
+      })
+      .then(function() { return self.clients.claim(); })
   );
 });
 
-self.addEventListener("fetch", (event) => {
-  const { request } = event;
-  if (request.method !== "GET") return;
+self.addEventListener("fetch", function(event) {
+  var request = event.request;
+  if (!request || request.method !== "GET") return;
 
-  const url = new URL(request.url);
+  var url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request)
-        .then((response) => {
+        .then(function(response) {
           if (response && response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+            var copy = response.clone();
+            caches.open(CACHE_NAME).then(function(cache) {
+              cache.put(request, copy);
+            });
           }
           return response;
         })
-        .catch(() => caches.match("./index.html"))
+        .catch(function() {
+          return caches.match("./index.html");
+        })
     );
     return;
   }
 
   event.respondWith(
-    caches.match(request).then((cached) => {
-      const networkFetch = fetch(request)
-        .then((response) => {
+    caches.match(request).then(function(cached) {
+      var networkFetch = fetch(request)
+        .then(function(response) {
           if (response && response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+            var copy = response.clone();
+            caches.open(CACHE_NAME).then(function(cache) {
+              cache.put(request, copy);
+            });
           }
           return response;
         })
-        .catch(() => null);
+        .catch(function() { return null; });
 
       return cached || networkFetch;
     })
