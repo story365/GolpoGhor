@@ -1,19 +1,18 @@
-const CACHE_NAME = "golpoghor-cache-v0.0.1";
+const CACHE_NAME = "golpoghor-cache-v1";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./logo.jpg"
+  "./logo.png"
 ];
 
-// Install: স্ট্যাটিক অ্যাসেট ক্যাশ করুন
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS))
   );
+  self.skipWaiting();
 });
 
-// Activate: পুরোনো ক্যাশ মুছে ফেলুন এবং ক্লায়েন্ট নিয়ন্ত্রণ নিন
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
@@ -28,14 +27,6 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-// পেজ থেকে skipWaiting বার্তা পেলে নতুন ভার্সন সক্রিয় করুন
-self.addEventListener("message", (event) => {
-  if (event.data && event.data.type === "SKIP_WAITING") {
-    self.skipWaiting();
-  }
-});
-
-// Fetch: শুধু GET রিকোয়েস্ট হ্যান্ডেল করুন; ক্রস-অরিজিন কল নেটওয়ার্কে যেতে দিন
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
@@ -43,7 +34,6 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // HTML নেভিগেশনের জন্য Network-First, অফলাইনে ক্যাশ fallback
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request)
@@ -59,10 +49,9 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // স্ট্যাটিক ফাইলের জন্য Cache-First with Network Fallback & Cache Update
   event.respondWith(
     caches.match(request).then((cached) => {
-      const networkPromise = fetch(request)
+      const networkFetch = fetch(request)
         .then((response) => {
           if (response && response.ok) {
             const copy = response.clone();
@@ -72,7 +61,7 @@ self.addEventListener("fetch", (event) => {
         })
         .catch(() => null);
 
-      return cached || networkPromise;
+      return cached || networkFetch;
     })
   );
 });
