@@ -2,7 +2,7 @@
 <html lang="bn">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#164b3b">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,19 +13,20 @@
     :root{--g:#164b3b;--g2:#23634e;--gold:#c49a52;--paper:#f8f6ef;--ink:#1e2924;--muted:#748078;--line:#e8e5dc;--white:#fff;--red:#b94b48;--reader-bg:#ffffff;--reader-ink:#1e2924}
     body.theme-sepia{--paper:#f4ecd8;--white:#fbf6e9;--ink:#3a2e1f;--muted:#7d6b53;--line:#e3d6b8;--g:#2c5e48}
     body.theme-dark{--paper:#101714;--white:#17211d;--ink:#e7efe9;--muted:#98a89f;--line:#26352e;--g:#2f8569;--g2:#3ba180}
-    *{box-sizing:border-box}
-    body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,"Noto Sans Bengali",sans-serif;transition:background .2s,color .2s}
+    *{-webkit-tap-highlight-color:transparent;box-sizing:border-box}
+    html,body{overscroll-behavior-y:contain}
+    body{margin:0;padding-bottom:env(safe-area-inset-bottom);background:var(--paper);color:var(--ink);font-family:system-ui,"Noto Sans Bengali",sans-serif;transition:background .2s,color .2s}
     button,input,textarea,select{font:inherit}
-    button{cursor:pointer;border:0}
+    button{cursor:pointer;border:0;user-select:none}
     button:disabled{opacity:.55;cursor:not-allowed}
     a{color:inherit;text-decoration:none}
     .wrap{max-width:1160px;margin:auto;padding:0 20px}
     .hidden{display:none!important}
     .muted{color:var(--muted)}
     .small{font-size:12px}
-    header{background:var(--white);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+    header{background:var(--white);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10;padding-top:env(safe-area-inset-top)}
     .nav{height:72px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-    .brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:23px;color:var(--g)}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:23px;color:var(--g);user-select:none}
     .brandmark{width:40px;height:40px;border-radius:13px;background:var(--g);color:#fff;display:grid;place-items:center;overflow:hidden;cursor:pointer}
     .brandmark img{width:100%;height:100%;object-fit:cover}
     .navlinks{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
@@ -105,6 +106,7 @@
         <button id="exploreBtn">গল্প খুঁজুন</button>
         <button id="writeBtn">লিখুন</button>
         <button id="libraryBtn">লাইব্রেরি</button>
+        <button id="supportBtn" class="soft">💬 সাহায্য</button>
         <button id="themeToggleBtn" class="soft" title="থিম পরিবর্তন">🌓 থিম</button>
         <button id="installAppBtn" class="goldbtn">📲 অ্যাপ ইনস্টল</button>
         <button class="primary" id="accountBtn">লগইন</button>
@@ -166,7 +168,7 @@
         app.innerHTML =
           '<section class="panel" style="margin-top:28px"><h2>অ্যাপ চালু করা যাচ্ছে না</h2><p>প্রয়োজনীয় স্ক্রিপ্ট বা নেটওয়ার্ক সংযোগে সাময়িক সমস্যা হয়েছে।</p><p class="small muted" style="word-break:break-word">' +
           safe +
-          '</p><h3>সমাধান</h3><ol><li>ফাইলটি সরাসরি লোকাল ফাইল হিসেবে না খুলে ওয়েব হোস্টিং বা লোকাল সার্ভার দিয়ে খুলুন।</li><li>ইন্টারনেট সংযোগ পরীক্ষা করে পেজটি রিলোড করুন।</li></ol></section>';
+          '</p><h3>সমাধান</h3><ol><li>ফাইলটি সরাসরি লোকাল ফাইল হিসেবে না খুলে ওয়েব হোস্টিং বা লোকাল সার্ভার দিয়ে খুলুন।</li><li>ইন্টারনেট সংযোগ পরীক্ষা করে পেজটি রিলোড করুন।</li></ol><button class="primary" onclick="location.reload()">আবার চেষ্টা করুন</button></section>';
       }
       window.addEventListener("error", function (e) {
         if (!window.__APP_READY && e && (e.filename || e.message)) {
@@ -435,13 +437,17 @@
       const seenVer = localStorage.getItem("gg_seen_version");
       const remoteVer = (settingsData?.latestVersion || "").trim();
       if (remoteVer && remoteVer !== localVer) {
+        const updateUrl = (settingsData?.updateUrl || "").trim();
         showPopupModal({
           eyebrow: "NEW UPDATE AVAILABLE · v" + remoteVer,
           title: "নতুন ভার্সন আপডেট এসেছে!",
           body: settingsData.updateNotes || `গল্পঘর অ্যাপের নতুন ভার্সন (v${remoteVer}) প্রকাশিত হয়েছে। নতুন ফিচার ও উন্নত অভিজ্ঞতা পেতে এখনই আপডেট করুন।`,
-          primaryText: "এখনই আপডেট করুন",
+          primaryText: updateUrl ? "ডাউনলোড / আপডেট করুন" : "এখনই আপডেট করুন",
           secondaryText: "পরে",
-          onPrimary: forceAppRefresh
+          onPrimary: () => {
+            if (updateUrl) window.open(updateUrl, "_blank", "noopener");
+            else forceAppRefresh();
+          }
         });
         return;
       }
@@ -559,15 +565,23 @@
     }
 
     function shareStoryLink(storyId, title) {
-      const url = `${location.origin}${location.pathname}?story=${encodeURIComponent(storyId)}`;
+      const base = (appSettingsCache?.shareBaseUrl || "").trim();
+      const isPublicHttp = location.protocol.startsWith("http") && location.hostname !== "localhost" && location.hostname !== "127.0.0.1";
+      const url = base
+        ? `${base.replace(/\/+$/, "")}/?story=${encodeURIComponent(storyId)}`
+        : (isPublicHttp ? `${location.origin}${location.pathname}?story=${encodeURIComponent(storyId)}` : "");
+      const shareText = url
+        ? `"${title || "গল্পঘর"}" গল্পটি পড়ুন গল্পঘর অ্যাপে:\n${url}`
+        : `"${title || "গল্পঘর"}" গল্পটি গল্পঘর অ্যাপে পড়ুন!`;
+
       if (navigator.share) {
-        navigator.share({ title: title || "গল্পঘর", url }).catch(() => {});
+        navigator.share({ title: title || "গল্পঘর", text: shareText, ...(url ? { url } : {}) }).catch(() => {});
       } else if (navigator.clipboard) {
-        navigator.clipboard.writeText(url)
-          .then(() => alert("গল্পের লিংক কপি করা হয়েছে!"))
-          .catch(() => prompt("লিংক কপি করুন:", url));
+        navigator.clipboard.writeText(url || shareText)
+          .then(() => alert(url ? "গল্পের লিংক কপি করা হয়েছে!" : "গল্পের তথ্য কপি করা হয়েছে!"))
+          .catch(() => prompt("কপি করুন:", url || shareText));
       } else {
-        prompt("লিংক কপি করুন:", url);
+        prompt("কপি করুন:", url || shareText);
       }
     }
 
@@ -578,8 +592,11 @@
       return arr.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
     }
 
-    /* ====== AUDIO STORY PLAYER (Web Speech API) ====== */
+    /* ====== AUDIO STORY PLAYER (APK + Browser Support) ====== */
     let ttsState = "stopped";
+    let audioChunks = [];
+    let audioChunkIndex = 0;
+
     function loadVoices() {
       if ("speechSynthesis" in window) {
         cachedVoices = window.speechSynthesis.getVoices() || [];
@@ -590,11 +607,39 @@
       window.speechSynthesis.addEventListener?.("voiceschanged", loadVoices);
     }
 
+    function splitIntoChunks(text) {
+      const parts = String(text || "").match(/[^।.?!\n]+[।.?!\n]*/g) || [];
+      return parts.map(t => t.trim()).filter(Boolean);
+    }
+
     function stopAudioStory() {
+      ttsState = "stopped";
+      audioChunks = [];
+      audioChunkIndex = 0;
+      if (window.Capacitor?.Plugins?.TextToSpeech) {
+        window.Capacitor.Plugins.TextToSpeech.stop().catch(() => {});
+      }
+      if (window.AndroidTTS?.stop) {
+        try { window.AndroidTTS.stop(); } catch (e) {}
+      }
       if ("speechSynthesis" in window) {
         try { window.speechSynthesis.cancel(); } catch (e) {}
       }
-      ttsState = "stopped";
+      updateAudioUi();
+    }
+
+    function pauseAudioStory() {
+      if (ttsState !== "playing") return;
+      ttsState = "paused";
+      if (window.Capacitor?.Plugins?.TextToSpeech) {
+        window.Capacitor.Plugins.TextToSpeech.stop().catch(() => {});
+      }
+      if (window.AndroidTTS?.stop) {
+        try { window.AndroidTTS.stop(); } catch (e) {}
+      }
+      if ("speechSynthesis" in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
       updateAudioUi();
     }
 
@@ -622,30 +667,99 @@
       }
     }
 
-    function startAudioStory(storyObj) {
-      if (!("speechSynthesis" in window)) {
-        return alert("আপনার ব্রাউজারে অডিও রিডার সাপোর্ট করছে না।");
-      }
-      if (ttsState === "paused") {
-        window.speechSynthesis.resume();
-        ttsState = "playing";
+    async function speakNextChunk(langCode, rate) {
+      if (ttsState !== "playing") return;
+      if (audioChunkIndex >= audioChunks.length) {
+        ttsState = "stopped";
+        audioChunkIndex = 0;
         updateAudioUi();
         return;
       }
-      stopAudioStory();
-      loadVoices();
-      const text = `${storyObj.title || ""}। লেখক ${storyObj.author || ""}। ${storyObj.body || ""}`;
+
+      const chunk = audioChunks[audioChunkIndex];
+      const capTTS = window.Capacitor?.Plugins?.TextToSpeech;
+
+      // ১) Capacitor APK Plugin হলে
+      if (capTTS) {
+        try {
+          await capTTS.speak({
+            text: chunk,
+            lang: langCode,
+            rate: rate,
+            pitch: 1.0,
+            volume: 1.0
+          });
+          if (ttsState === "playing") {
+            audioChunkIndex++;
+            speakNextChunk(langCode, rate);
+          }
+        } catch (e) {
+          ttsState = "stopped";
+          updateAudioUi();
+        }
+        return;
+      }
+
+      // ২) Android Studio WebView Bridge হলে
+      if (window.AndroidTTS?.speak) {
+        window.__onAndroidTTSEnd = () => {
+          if (ttsState === "playing") {
+            audioChunkIndex++;
+            speakNextChunk(langCode, rate);
+          }
+        };
+        window.AndroidTTS.speak(chunk, langCode, rate);
+        return;
+      }
+
+      // ৩) সাধারণ ব্রাউজার হলে
+      if ("speechSynthesis" in window) {
+        loadVoices();
+        const utter = new SpeechSynthesisUtterance(chunk);
+        const bnVoice = cachedVoices.find(v => (v.lang || "").toLowerCase().startsWith("bn"));
+        if (langCode === "bn-BD" && bnVoice) utter.voice = bnVoice;
+        utter.lang = langCode;
+        utter.rate = rate;
+        utter.onend = () => {
+          if (ttsState === "playing") {
+            audioChunkIndex++;
+            speakNextChunk(langCode, rate);
+          }
+        };
+        utter.onerror = () => {
+          ttsState = "stopped";
+          updateAudioUi();
+        };
+        window.speechSynthesis.speak(utter);
+      }
+    }
+
+    function startAudioStory(storyObj) {
+      const hasCap = !!window.Capacitor?.Plugins?.TextToSpeech;
+      const hasAndroid = !!window.AndroidTTS?.speak;
+      const hasWeb = "speechSynthesis" in window;
+
+      if (!hasCap && !hasAndroid && !hasWeb) {
+        return alert("আপনার ডিভাইসে অডিও রিডার সাপোর্ট করছে না।");
+      }
+
+      const langCode = storyObj.lang === "English" ? "en-US" : "bn-BD";
       const rate = Number($("audioRateSelect")?.value || 1);
-      const utter = new SpeechSynthesisUtterance(text);
-      const bnVoice = cachedVoices.find(v => (v.lang || "").toLowerCase().startsWith("bn"));
-      if (bnVoice) utter.voice = bnVoice;
-      utter.lang = storyObj.lang === "English" ? "en-US" : "bn-BD";
-      utter.rate = rate;
-      utter.onend = () => { ttsState = "stopped"; updateAudioUi(); };
-      utter.onerror = () => { ttsState = "stopped"; updateAudioUi(); };
+
+      if (ttsState === "paused" && audioChunks.length > 0) {
+        ttsState = "playing";
+        updateAudioUi();
+        speakNextChunk(langCode, rate);
+        return;
+      }
+
+      stopAudioStory();
+      const fullText = `${storyObj.title || ""}। লেখক ${storyObj.author || ""}। ${storyObj.body || ""}`;
+      audioChunks = splitIntoChunks(fullText);
+      audioChunkIndex = 0;
       ttsState = "playing";
       updateAudioUi();
-      window.speechSynthesis.speak(utter);
+      speakNextChunk(langCode, rate);
     }
 
     /* ====== USER -> ADMIN MESSAGES ====== */
@@ -1066,19 +1180,14 @@
         $("sendComment").onclick = () => addComment(id);
         $("app").querySelectorAll("[data-author]").forEach(el => el.onclick = () => openAuthorProfile(el.dataset.author, el.dataset.authorname));
         $("audioPlayBtn").onclick = () => startAudioStory(activeStory);
-        $("audioPauseBtn").onclick = () => {
-          if ("speechSynthesis" in window) {
-            window.speechSynthesis.pause();
-            ttsState = "paused";
-            updateAudioUi();
-          }
-        };
+        $("audioPauseBtn").onclick = pauseAudioStory;
         $("audioStopBtn").onclick = stopAudioStory;
         $("app").querySelectorAll("[data-editcomment]").forEach(b => b.onclick = () => editComment(id, b.dataset.editcomment));
         $("app").querySelectorAll("[data-delcomment]").forEach(b => b.onclick = () => deleteComment(id, b.dataset.delcomment));
         if (prev) $("prevEpisode").onclick = () => readStory(prev.id);
         if (next) $("nextEpisode").onclick = () => readStory(next.id);
         if (activeStory.seriesKey) $("allEpisodes").onclick = () => renderSeries(activeStory.seriesKey);
+        window.scrollTo(0, 0);
       } catch (e) { fail(e); }
     }
 
@@ -1695,6 +1804,8 @@
             <div><label>সর্বশেষ অ্যাপ ভার্সন</label><input id="latestVerInput" class="field" placeholder="যেমন: 1.0.0" value="${esc(s.latestVersion || window.APP_VERSION)}"></div>
             <div><label>আপডেট নোট</label><input id="updateNotesInput" class="field" placeholder="কী নতুন এসেছে তা লিখুন" value="${esc(s.updateNotes || "")}"></div>
           </div>
+          <label>আপডেট লিংক (ঐচ্ছিক — যেমন: Uptodown ডাউনলোড পেজ লিংক)</label>
+          <input id="updateUrlInput" class="field" placeholder="https://golpoghor.en.uptodown.com/android" value="${esc(s.updateUrl || "")}">
           <button class="soft" id="saveVersionBtn" style="margin-top:14px">ভার্সন তথ্য সংরক্ষণ করুন</button>`;
 
         $("saveNoticeBtn").onclick = async () => {
@@ -1730,9 +1841,10 @@
         $("saveVersionBtn").onclick = async () => {
           const latestVersion = $("latestVerInput").value.trim();
           const updateNotes = $("updateNotesInput").value.trim();
+          const updateUrl = $("updateUrlInput").value.trim();
           if (!latestVersion) return alert("ভার্সন নম্বর লিখুন।");
           try {
-            const payload = { latestVersion, updateNotes, updatedAt: serverTimestamp() };
+            const payload = { latestVersion, updateNotes, updateUrl, updatedAt: serverTimestamp() };
             await setDoc(doc(db, "settings", "app"), payload, { merge: true });
             appSettingsCache = { ...appSettingsCache, ...payload };
             alert("অ্যাপ ভার্সন তথ্য সংরক্ষিত হয়েছে।");
@@ -1743,11 +1855,17 @@
       if (tab === "settings") {
         const currentKey = appSettingsCache?.panelKey || "";
         const maintenanceMode = !!appSettingsCache?.maintenanceMode;
+        const shareBaseUrl = appSettingsCache?.shareBaseUrl || "";
         el.innerHTML = `
           <h3>App Logo</h3>
           <p class="small muted">লোগো আপলোড করলে অ্যাপের হেডারে স্বয়ংক্রিয়ভাবে যুক্ত হবে।</p>
           <label>লোগো নির্বাচন</label><input type="file" id="logoFile" class="field" accept="image/png,image/jpeg,image/webp">
           <button class="primary" id="uploadLogo" style="margin-top:12px">লোগো আপলোড করুন</button>
+          <hr style="margin:24px 0;border:0;border-top:1px solid var(--line)">
+          <h3>গল্প শেয়ার লিংক (ঐচ্ছিক)</h3>
+          <p class="small muted">আপনার ওয়েব ভার্সন থাকলে তার লিংক দিন (যেমন https://yoursite.com), তাহলে শেয়ার বাটনে ক্লিক করলে ওই লিংক শেয়ার হবে।</p>
+          <input type="text" id="shareBaseUrlInput" class="field" placeholder="https://example.com" value="${esc(shareBaseUrl)}">
+          <button class="soft" id="saveShareUrlBtn" style="margin-top:10px">সেভ করুন</button>
           <hr style="margin:24px 0;border:0;border-top:1px solid var(--line)">
           <h3>Hidden Panel Security Key</h3>
           <p class="small muted">গোপন প্যানেল লগইনের জন্য অতিরিক্ত সিকিউরিটি কী পরিবর্তন করতে পারেন।</p>
@@ -1759,6 +1877,14 @@
           <button class="soft" id="saveMaintBtn" style="margin-top:10px">সেভ করুন</button>`;
 
         $("uploadLogo").onclick = uploadLogo;
+        $("saveShareUrlBtn").onclick = async () => {
+          const shareBase = $("shareBaseUrlInput").value.trim();
+          try {
+            await setDoc(doc(db, "settings", "app"), { shareBaseUrl: shareBase, updatedAt: serverTimestamp() }, { merge: true });
+            appSettingsCache.shareBaseUrl = shareBase;
+            alert("শেয়ার লিংক সেভ হয়েছে।");
+          } catch (e) { fail(e); }
+        };
         $("savePanelKeyBtn").onclick = async () => {
           const newKey = $("panelKeyInput").value.trim();
           if (newKey.length < 4) return alert("সিকিউরিটি কী অন্তত ৪ অক্ষরের হতে হবে।");
@@ -1877,6 +2003,7 @@
     $("exploreBtn").onclick = () => goHome(false);
     $("writeBtn").onclick = () => openWrite();
     $("libraryBtn").onclick = renderLibrary;
+    $("supportBtn").onclick = openUserMessagesModal;
 
     function openUserProfileModal() {
       $("modalRoot").innerHTML = `
