@@ -123,7 +123,7 @@
   </main>
 
   <footer>
-    © <span id="year"></span> গল্পঘর · Write. Read. Share. Inspire. · <span id="appVerLabel">v0.0.1</span><br>
+    © <span id="year"></span> গল্পঘর · Write. Read. Share. Inspire. · <span id="appVerLabel">v0.0.2</span><br>
     Developed by <strong>MD SAMIUL ISLAM SHAON</strong>
   </footer>
 
@@ -131,7 +131,7 @@
   <div id="popupRoot"></div>
 
   <script>
-    window.APP_VERSION = "0.0.1";
+    window.APP_VERSION = "0.0.2";
     window.DEFAULT_LOGO_PATH = "./logo.png";
     window.__APP_READY = false;
     window.__SW_REG = null;
@@ -216,6 +216,7 @@
       orderBy,
       serverTimestamp,
       increment,
+      runTransaction,
       deleteDoc
     } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
     import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-storage.js";
@@ -496,7 +497,7 @@
 
     async function refreshStories() {
       try {
-        const q = query(collection(db, "stories"), where("status", "==", "published"));
+        const q = query(collection(db, "stories"), where("status", "==", "published"), where("hiddenByAdmin", "==", false));
         const snap = await getDocs(q);
         stories = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(s => !s.hiddenByAdmin);
         const offlineMap = getOfflineMap();
@@ -566,7 +567,7 @@
 
     function shareStoryLink(storyId, title) {
       const base = (appSettingsCache?.shareBaseUrl || "").trim();
-      const isPublicHttp = location.protocol.startsWith("http") && location.hostname !== "localhost" && location.hostname !== "127.0.0.1";
+      const isPublicHttp = location.protocol.startsWith("http") && location.hostname !== "localhost" && location.hostname !== "127.0.0.2";
       const url = base
         ? `${base.replace(/\/+$/, "")}/?story=${encodeURIComponent(storyId)}`
         : (isPublicHttp ? `${location.origin}${location.pathname}?story=${encodeURIComponent(storyId)}` : "");
@@ -1227,20 +1228,42 @@
     async function likeStory(id) {
       if (!await requireLogin()) return;
       if (!ensureNotBanned()) return;
+
       try {
+        const storyRef = doc(db, "stories", id);
         const likeRef = doc(db, "stories", id, "likes", currentUser.uid);
-        const s = await getDoc(likeRef);
-        if (s.exists()) {
-          alert("আপনি ইতিমধ্যে Like দিয়েছেন।");
-          return;
-        }
-        await setDoc(likeRef, { uid: currentUser.uid, createdAt: serverTimestamp() });
-        await updateDoc(doc(db, "stories", id), { likes: increment(1) });
+
+        await runTransaction(db, async (transaction) => {
+          const storySnap = await transaction.get(storyRef);
+          const likeSnap = await transaction.get(likeRef);
+
+          if (!storySnap.exists()) throw new Error("গল্পটি পাওয়া যায়নি।");
+          if (likeSnap.exists()) throw new Error("আপনি ইতিমধ্যে Like দিয়েছেন।");
+
+          const story = storySnap.data();
+          if (story.status !== "published" || story.hiddenByAdmin === true) {
+            throw new Error("এই গল্পে Like দেওয়া যাচ্ছে না।");
+          }
+
+          transaction.set(likeRef, {
+            uid: currentUser.uid,
+            createdAt: serverTimestamp()
+          });
+          transaction.update(storyRef, {
+            likes: (Number(story.likes) || 0) + 1
+          });
+        });
+
         const idx = stories.findIndex(st => st.id === id);
-        if (idx !== -1) stories[idx] = { ...stories[idx], likes: (stories[idx].likes || 0) + 1 };
+        if (idx !== -1) {
+          stories[idx] = { ...stories[idx], likes: (stories[idx].likes || 0) + 1 };
+        }
         if (activeStory?.id === id) readStory(id, false);
         else renderHomeGrid();
-      } catch (e) { fail(e); }
+      } catch (e) {
+        if (e?.message?.includes("ইতিমধ্যে Like")) alert(e.message);
+        else fail(e);
+      }
     }
 
     async function bookmarkStory(id) {
@@ -1479,8 +1502,6 @@
             <input id="staffEmail" class="field" type="email" autocomplete="username" placeholder="আপনার ইমেইল">
             <label>পাসওয়ার্ড</label>
             <input id="staffPass" class="field" type="password" autocomplete="current-password" placeholder="আপনার পাসওয়ার্ড">
-            <label>সিকিউরিটি কী (Security Key)</label>
-            <input id="staffKey" class="field" type="password" autocomplete="off" placeholder="আপনার গোপন সিকিউরিটি কী">
             <button class="primary" id="staffSubmit" style="width:100%;margin-top:16px">সাইন-ইন করুন</button>
           </div>
         </div>`;
@@ -1495,11 +1516,7 @@
       try {
         const email = $("staffEmail").value.trim();
         const password = $("staffPass").value;
-        const key = ($("staffKey").value || "").trim();
-        if (!email || !password || !key) throw new Error("ইমেইল, পাসওয়ার্ড এবং সিকিউরিটি কী পূরণ করুন।");
-
-        const expectedKey = (appSettingsCache?.panelKey || "").trim();
-        if (expectedKey && key !== expectedKey) throw new Error("সিকিউরিটি কী সঠিক নয়।");
+        if (!email || !password) throw new Error("ইমেইল এবং পাসওয়ার্ড পূরণ করুন।");
 
         const credential = await signInWithEmailAndPassword(auth, email, password);
         const snap = await getDoc(doc(db, "users", credential.user.uid));
@@ -1853,7 +1870,6 @@
       }
 
       if (tab === "settings") {
-        const currentKey = appSettingsCache?.panelKey || "";
         const maintenanceMode = !!appSettingsCache?.maintenanceMode;
         const shareBaseUrl = appSettingsCache?.shareBaseUrl || "";
         el.innerHTML = `
@@ -1867,11 +1883,6 @@
           <input type="text" id="shareBaseUrlInput" class="field" placeholder="https://example.com" value="${esc(shareBaseUrl)}">
           <button class="soft" id="saveShareUrlBtn" style="margin-top:10px">সেভ করুন</button>
           <hr style="margin:24px 0;border:0;border-top:1px solid var(--line)">
-          <h3>Hidden Panel Security Key</h3>
-          <p class="small muted">গোপন প্যানেল লগইনের জন্য অতিরিক্ত সিকিউরিটি কী পরিবর্তন করতে পারেন।</p>
-          <label>নতুন সিকিউরিটি কী</label><input type="text" id="panelKeyInput" class="field" placeholder="নতুন গোপন কী দিন" value="${esc(currentKey)}">
-          <button class="soft" id="savePanelKeyBtn" style="margin-top:12px">সিকিউরিটি কী সংরক্ষণ করুন</button>
-          <hr style="margin:24px 0;border:0;border-top:1px solid var(--line)">
           <h3>Maintenance Mode</h3>
           <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="maintCheck" ${maintenanceMode ? "checked" : ""}> মেইনটেন্যান্স মোড সক্রিয় রাখুন</label>
           <button class="soft" id="saveMaintBtn" style="margin-top:10px">সেভ করুন</button>`;
@@ -1883,15 +1894,6 @@
             await setDoc(doc(db, "settings", "app"), { shareBaseUrl: shareBase, updatedAt: serverTimestamp() }, { merge: true });
             appSettingsCache.shareBaseUrl = shareBase;
             alert("শেয়ার লিংক সেভ হয়েছে।");
-          } catch (e) { fail(e); }
-        };
-        $("savePanelKeyBtn").onclick = async () => {
-          const newKey = $("panelKeyInput").value.trim();
-          if (newKey.length < 4) return alert("সিকিউরিটি কী অন্তত ৪ অক্ষরের হতে হবে।");
-          try {
-            await setDoc(doc(db, "settings", "app"), { panelKey: newKey, updatedAt: serverTimestamp(), updatedBy: currentUser.uid }, { merge: true });
-            appSettingsCache.panelKey = newKey;
-            alert("নতুন সিকিউরিটি কী সংরক্ষিত হয়েছে!");
           } catch (e) { fail(e); }
         };
         $("saveMaintBtn").onclick = async () => {
@@ -2081,4 +2083,4 @@
     });
   </script>
 </body>
-  </html>
+</html>
